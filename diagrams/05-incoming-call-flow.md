@@ -53,4 +53,5 @@ sequenceDiagram
 
 - Call delivery is apartment-scoped, not single-device scoped.
 - First accept wins. Every non-winning device must receive `call-taken` quickly.
+- A home connection that drops while ringing is not a decline. The ring continues until a resident accepts, every connected client explicitly declines, or the timeout expires.
 - The home app is the SDP offerer.
