@@ -63,6 +63,13 @@ Intercom App ── WS: { type: 'ring', apartmentId } ──→ Signaling Server
 | **FCM** | Android, iOS | `fcmService.js` → WS `register-fcm-token` | Data-only push with `type: 'incoming-call'` |
 | **VoIP (PushKit)** | iOS only | `voipService.js` → WS `register-voip-token` | APNs VoIP push → CallKit incoming call screen |
 
+Token registration uses authenticated HTTP endpoints. Registering another phone
+does not unregister existing phones for that resident. Invalid tokens are removed
+after a permanent push failure, and sign-out removes only the signing-out device's tokens.
+HTTP accept includes that device's FCM/VoIP tokens so sibling phones for the same
+resident receive cancellation while the accepting phone does not. Older clients
+without this list retain the previous resident-level exclusion.
+
 ### First-Accept-Wins
 
 When multiple residents of the same apartment are notified:
@@ -87,7 +94,11 @@ When one device accepts, all **other** devices must stop ringing. The server sen
 
 ### Call-Ended Push (ring ends unanswered)
 
-When a ring ends with nobody answering (ring timeout, intercom hangup, or intercom disconnect), the server sends `{ type: 'call-ended', callId }` by VoIP and FCM push to the devices that were rung, so that backgrounded devices stop ringing.
+When a ring ends with nobody answering (ring timeout, intercom hangup/disconnect,
+all connected clients declining, or an HTTP fallback decline), the server sends
+`{ type: 'call-ended', callId }` by VoIP and FCM push to the devices that were rung,
+so that backgrounded devices stop ringing. A decline for an older call cannot
+terminate a newer ring, an accepted call, or a watch session.
 
 ### iOS PushKit Rule
 
