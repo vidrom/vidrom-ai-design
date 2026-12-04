@@ -70,6 +70,13 @@ HTTP accept includes that device's FCM/VoIP tokens so sibling phones for the sam
 resident receive cancellation while the accepting phone does not. Older clients
 without this list retain the previous resident-level exclusion.
 
+Every assigned apartment can ring the resident's phones. Push routing checks the
+current apartment-resident membership rather than the token's registration-time
+apartment; removing membership therefore stops future pushes immediately.
+The home app resolves incoming call context through an authenticated endpoint
+before registering its socket, including calls from secondary buildings. After
+the call it restores the primary apartment for watch/door actions.
+
 ### First-Accept-Wins
 
 When multiple residents of the same apartment are notified:
@@ -78,7 +85,11 @@ When multiple residents of the same apartment are notified:
 2. All registered devices receive push notifications
 3. The **first** resident to accept wins — server stores their WebSocket as `acceptedWs`
 4. All other residents receive `{ type: 'call-taken' }`
-5. If **all** connected residents decline, the server relays `{ type: 'decline' }` to intercom
+5. Declining dismisses all phones for **that resident only**, through HTTP or
+    WebSocket, while other eligible recipients continue ringing. The server relays
+    `{ type: 'decline' }` to the intercom only after all eligible residents decline.
+    Signed-out residents with no ringing device do not prevent the ring ending.
+    Persisted declined delivery attempts suppress retry pushes to declined phones.
 
 ### Call-Taken Notification Delivery
 
